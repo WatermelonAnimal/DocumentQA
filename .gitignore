@@ -1,0 +1,23 @@
+# Python 虚拟环境
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.so
+
+# IDE 配置
+.idea/
+.vscode/
+*.iml
+
+# 前端依赖
+node_modules/
+dist/
+build/
+
+# 媒体文件（上传的文档）
+backend/media/
+
+# 环境变量
+.env
+.env.local
