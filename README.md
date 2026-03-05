@@ -1,4 +1,3 @@
-```markdown
 # DocumentQA 📄🤖
 
 一个基于 **Django + Vue + langchain** 的文档智能问答系统，支持多文档上传、本地知识库管理，并可灵活对接任意大模型（本地 Ollama / 远程 API）进行智能问答。
