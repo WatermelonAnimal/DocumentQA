@@ -33,5 +33,17 @@ export const sendChatMessage = (data) => {
     }
   });
 };
+export const getMessage = () =>{
+  return api.get('gdocuments/')
+}
+
+export const deleteDocument = (data) =>{
+  return api.post('delete_document/',data,{
+    headers: {
+      'Content-Type': 'application/json;charset=utf-8'
+    }
+  })
+}
+
 export default api;
 

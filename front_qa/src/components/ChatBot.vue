@@ -32,19 +32,11 @@
       </div>
     </div>
 
-    <!-- 文档上传区域 -->
+    <!-- 文档管理 -->
     <div class="upload-area">
-      <input
-        type="file"
-        ref="fileInput"
-        @change="handleFileUpload"
-        accept=".pdf,.txt,.docx"
-        class="file-input"
-      />
-      <button @click="$refs.fileInput.click()" class="upload-btn">
-        📁 上传文档
+      <button @click="goToDocumentLibrary" class="upload-btn">
+        📁 参考文档管理
       </button>
-      <span v-if="uploadedFileName">{{ uploadedFileName }}</span>
     </div>
 
     <!-- 输入框区域 -->
@@ -58,7 +50,7 @@
       <button
         @click="sendMessage"
         class="send-btn"
-        :disabled="!inputMessage.trim() || !uploadedFileName || loading"
+        :disabled="!inputMessage.trim() || loading"
       >
         发送
       </button>
@@ -69,7 +61,7 @@
 <script setup>
 import { ref, watch, onMounted } from 'vue';
 import { sendChatMessage, uploadDocument } from '../api/index.js';
-
+import { useRouter } from 'vue-router';
 // 聊天消息列表
 const messageList = ref([]);
 // 输入框内容
@@ -78,10 +70,8 @@ const inputMessage = ref('');
 const loading = ref(false);
 // 聊天容器DOM（用于滚动）
 const chatMessages = ref(null);
-// 已上传的文件名
-const uploadedFileName = ref('');
-// 已上传的文件ID（本地简化：用文件名代替）
-const fileId = ref('');
+//路由实例
+const router = useRouter();
 
 // 监听消息列表变化，自动滚动到底部
 watch(messageList, () => {
@@ -97,46 +87,48 @@ onMounted(() => {
   }
 });
 
+const goToDocumentLibrary = () => {
+  // 方式1：通过路由路径跳转（推荐）
+  router.push('/document_library');
+};
+
 // 处理文档上传
 const handleFileUpload = async (e) => {
-  const file = e.target.files[0];
-  if (!file) return;
+  //获取文件并判断
+  const files = e.target.files;
+  if (!files || files.length === 0) return;
 
   // 构造FormData
   const formData = new FormData();
-  formData.append('document', file);
+  for(let i = 0;i<files.length;i++)
+    formData.append('documents', files[i]);
 
    try {
     const res = await uploadDocument(formData);
     // 原代码：console.log("上传接口返回完整数据：", res);
     // 替换为：直接打印 res.data（展开的后端返回数据）
     console.log("后端返回的核心数据：", res.data);
-    // 也可以打印 res.data 的具体字段，精准定位
-    console.log("file_id是否存在：", res.data.data.file_id);
-    console.log("返回的msg：", res.data.msg);
 
-    uploadedFileName.value = file.name;
-    fileId.value = res.data.data.file_id;
-    alert('文档上传成功！现在可以提问了～');
+    const successCount = res.data.success_count || 0;
+    alert(`🎉 成功上传${successCount}个文档！现在可以提问了～`);
   } catch (err) {
-    console.error("上传接口报错：", err);
-    alert('文档上传失败：' + err.message);
+   // 核心修改：打印完整的错误响应
+    console.error("完整错误信息：", err);
+    // 打印后端返回的具体错误msg（关键！）
+    console.error("后端返回的错误内容：", err.response?.data);
+    // 友好提示
+    const errMsg = err.response?.data?.msg || `请求失败（${err.response?.status}）：${err.message}`;
+    alert('上传失败：' + errMsg);
   }
-
   e.target.value = '';
 };
 
 // 发送消息
 const sendMessage = async () => {
   const message = inputMessage.value.trim();
+  console.log(message)
 
- // ===== 新增调试打印（关键！）=====
-  console.log("准备发送的问题：", message);
-  console.log("当前的fileId：", fileId.value);
-  console.log("loading状态：", loading.value);
-  // ================================
-
-  if (!message || !fileId.value || loading.value) return;
+  if (!message || loading.value) return;
 
 
   // 1. 添加用户消息到聊天框
@@ -149,14 +141,16 @@ const sendMessage = async () => {
     // 4. 调用后端聊天接口（传问题+文件ID）
     const res = await sendChatMessage({
       question: message,
-      file_id: fileId.value
     });
     // 5. 添加机器人回复到聊天框
    messageList.value.push({ role: 'bot', content: res.data.data.answer });
   } catch (err) {
+
+    const errorMsg = err.response.data.msg || "未知错误";
+
     messageList.value.push({
       role: 'bot',
-      content: '抱歉，回答失败：' + (err.message || '服务器错误')
+      content: '抱歉，回答失败：' + (errorMsg || '服务器错误')
     });
   } finally {
     // 6. 关闭加载状态
@@ -173,8 +167,6 @@ const sendMessage = async () => {
   max-width: 800px;
   height: 90vh;
   max-height: 800px;
-  /* 移除原来的 margin */
-  /* margin: 20px auto; */
   border: 1px solid #e5e7eb;
   border-radius: 16px;
   display: flex;
@@ -182,7 +174,6 @@ const sendMessage = async () => {
   background: #fff;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
   overflow: hidden;
-  /* 新增：绝对定位 + 居中技巧 */
   position: fixed;
   top: 50%;
   left: 50%;
