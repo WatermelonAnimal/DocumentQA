@@ -17,6 +17,8 @@ build/
 
 # 媒体文件（上传的文档）
 backend/media/
+#本地向量
+backend/chroma_cache/
 
 # 环境变量
 .env

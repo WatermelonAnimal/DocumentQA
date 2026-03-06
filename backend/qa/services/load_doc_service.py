@@ -23,11 +23,4 @@ def load_document(file_path):
         raise ValueError(f"不支持的文件类型：{ext}")
 
     # 加载并分割文档
-    documents = loader.load()
-    text_splitter = RecursiveCharacterTextSplitter(
-        chunk_size=1000,
-        chunk_overlap=100
-    )
-    splits = text_splitter.split_documents(documents)
-    doc_content = "\n".join([chunk.page_content for chunk in splits])
-    return doc_content
+    return loader.load()

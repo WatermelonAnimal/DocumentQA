@@ -1,7 +1,8 @@
 from langchain_core.output_parsers import StrOutputParser
 from langchain_core.prompts import PromptTemplate
 from langchain_ollama import OllamaLLM
-from ..services.load_doc_service import load_document
+from .load_doc_service import load_document
+from .load_retrieve_service import load_and_retrieve_relevant_content
 from django.conf import settings
 import os
 llm = OllamaLLM(model="qwen2.5:0.5b-instruct-q4_k_m")
@@ -19,7 +20,7 @@ def generate_answer_based_on_docs(question):
             "msg":f"media目录不存在：{media_dir}"
         }
 
-    #查找file_id对应的文件
+    #查找文件
     file_paths = []
     all_files = os.listdir(media_dir)
 
@@ -36,16 +37,8 @@ def generate_answer_based_on_docs(question):
     print("找到的文件路径：", file_paths)
 
     #加载文档内容
+    total_doc_content = load_and_retrieve_relevant_content(file_paths,question)
 
-    total_doc_content = ''
-    for file_path in file_paths:
-        try:
-            doc_content = load_document(file_path)
-            total_doc_content += doc_content
-            print(f"加载文件完成，内容长度：{len(doc_content)}")
-        except Exception as e:
-            print(f"加载文件 {file_path} 失败：{str(e)}，跳过该文件")
-            continue  # 单个文件加载失败，跳过，不影响其他文件
     #构造提示词
     prompt_template = """
     请严格基于以下文档内容回答问题，不要使用文档外的任何信息。
